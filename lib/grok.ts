@@ -1,6 +1,6 @@
 // Grok (xAI) over its OpenAI-compatible Chat Completions API, with structured output.
 // Tries the main model, then a fast non-reasoning model, then the rule-based fallback.
-import type { Scored } from "./scoring";
+import type { Offer } from "./matching";
 import type { Answers } from "./questions";
 import { SYSTEM_PROMPT, buildUserPrompt, responseSchema } from "./prompts";
 
@@ -35,7 +35,7 @@ function attempts(): Attempt[] {
   return fast && fast !== main.model ? [main, { model: fast, timeoutMs: 15_000 }] : [main];
 }
 
-export async function recommend(answers: Answers, candidates: Scored[]): Promise<Recommendation> {
+export async function recommend(answers: Answers, candidates: Offer[]): Promise<Recommendation> {
   const apiKey = process.env.GROK_API_KEY;
   if (!apiKey) return fallback(candidates, "GROK_API_KEY not set");
   const errors: string[] = [];
@@ -53,8 +53,8 @@ export async function recommend(answers: Answers, candidates: Scored[]): Promise
   return fallback(candidates, errors.join(" | "));
 }
 
-async function callGrok(apiKey: string, a: Attempt, answers: Answers, candidates: Scored[]): Promise<Recommendation> {
-  const ids = candidates.map((s) => s.program.id);
+async function callGrok(apiKey: string, a: Attempt, answers: Answers, candidates: Offer[]): Promise<Recommendation> {
+  const ids = candidates.map((o) => o.cls.id);
   const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
@@ -114,17 +114,17 @@ function parseJson(text: string): any {
   }
 }
 
-export function fallback(candidates: Scored[], error?: string): Recommendation {
+export function fallback(candidates: Offer[], error?: string): Recommendation {
   return {
     source: "fallback",
     error,
     summary: "Αυτά είναι τα τρία τμήματα που ταιριάζουν καλύτερα στις απαντήσεις σου. Το πρώτο μάθημα είναι δωρεάν.",
-    picks: candidates.slice(0, 3).map((s) => ({
-      id: s.program.id,
-      why: `${s.program.summary}${s.matched.length ? ` Ταιριάζει με: ${s.matched.slice(0, 3).join(", ")}.` : ""}`,
-      firstStep: `Έλα για δωρεάν δοκιμαστικό (${s.program.schedule}). Φέρε φόρμα, νερό και πετσέτα.`,
+    picks: candidates.slice(0, 3).map((o) => ({
+      id: o.cls.id,
+      why: `${o.program.summary} Στο ${o.gym.name} (${o.gym.area}, ${o.gym.rating}★)${o.coach ? ` με τον/την ${o.coach.name}` : ""}.`,
+      firstStep: `Πήγαινε για δωρεάν δοκιμαστικό στο ${o.gym.name}, ${o.cls.days.join("/")} ${o.cls.time}. Φέρε φόρμα, νερό και πετσέτα.`,
       sessionsPerWeek: 2,
-      watchOut: s.program.risk,
+      watchOut: o.program.risk,
     })),
   };
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cleanAnswers, validateAnswers } from "@/lib/questions";
-import { topN } from "@/lib/scoring";
+import { rankOffers } from "@/lib/matching";
+import { getDirectory } from "@/lib/directory";
 import { recommend } from "@/lib/grok";
 import { newId, saveResult } from "@/lib/store";
 
@@ -19,14 +20,17 @@ export async function POST(req: Request) {
   if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
   const answers = cleanAnswers(body.answers);
 
-  // Scoring ranks the programs open to this age group; Grok chooses 3 of the top 6.
-  const candidates = topN(answers, 6);
+  // Rank concrete classes (discipline x gym x time) for this person; Grok chooses 3 of the top 6.
+  const candidates = rankOffers(answers, await getDirectory(), 6);
+  if (candidates.length < 3) {
+    return NextResponse.json({ error: "Δεν βρήκαμε αρκετά τμήματα για αυτές τις απαντήσεις." }, { status: 422 });
+  }
   const rec = await recommend(answers, candidates);
 
   const result = {
     id: newId(),
     answers,
-    candidates: candidates.map((s) => ({ id: s.program.id, score: s.score })),
+    candidates: candidates.map((o) => ({ id: o.cls.id, score: o.score })),
     picks: rec.picks,
     summary: rec.summary,
     source: rec.source,

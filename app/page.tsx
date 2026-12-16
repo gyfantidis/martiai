@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Logo } from "./components/Logo";
-import { ACADEMY, CATALOG } from "@/lib/catalog";
+import { PLATFORM } from "@/lib/catalog";
+import { CLASSES, GYMS } from "@/lib/mockData";
 
 const DISCIPLINES = ["BJJ", "Muay Thai", "Boxing", "Krav Maga", "MMA", "Judo", "Karate", "Kickboxing"];
 
 const STEPS = [
-  { n: "01", title: "8 γρήγορες ερωτήσεις", text: "Στόχος, επαφή, εμπειρία, διαθεσιμότητα." },
-  { n: "02", title: "Ο coach σού διαλέγει 3", text: `Από ${CATALOG.length} τμήματα, με εξήγηση για σένα.` },
+  { n: "01", title: "10 γρήγορες ερωτήσεις", text: "Στόχος, επαφή, περιοχή, ώρα που σε βολεύει." },
+  { n: "02", title: "Ο AI coach σού διαλέγει 3", text: `Από ${CLASSES.length} τμήματα σε ${GYMS.length} γυμναστήρια.` },
   { n: "03", title: "Δωρεάν πρώτο μάθημα", text: "Κλείνεις δοκιμαστικό με ένα άγγιγμα." },
 ];
 
@@ -15,19 +16,21 @@ export default function Home() {
     <div className="flex flex-1 flex-col gap-8">
       <header className="flex items-center justify-between">
         <Logo />
-        <span className="text-sm text-white/50">{ACADEMY.city}</span>
+        <Link href="/gyms" className="text-sm text-white/60 underline-offset-4 active:underline">Γυμναστήρια →</Link>
       </header>
 
       <section className="rise space-y-5 pt-2">
-        <p className="kicker">Ακαδημία πολεμικών τεχνών</p>
+        <p className="kicker">Πολεμικές τέχνες · {PLATFORM.city}</p>
         <h1 className="h-display text-[3.1rem]">
-          Βρες το άθλημα
+          Βρες άθλημα
           <br />
-          που σου <span className="text-blood-light">ταιριάζει</span>
+          & γυμναστήριο
+          <br />
+          <span className="text-blood-light">κοντά σου</span>
         </h1>
         <p className="text-lg leading-relaxed text-white/70">
-          Για σένα ή για το παιδί σου. Απάντησε σε 8 ερωτήσεις και ο ψηφιακός μας coach σού προτείνει τα 3 καλύτερα
-          τμήματα.
+          Για σένα ή για το παιδί σου. Απάντησε σε 10 ερωτήσεις και ο AI coach σού προτείνει 3 τμήματα, σε
+          γυμναστήρια στην περιοχή σου, την ώρα που σε βολεύει.
         </p>
       </section>
 

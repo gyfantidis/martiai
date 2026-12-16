@@ -19,6 +19,8 @@ export type Lead = {
   id: string;
   resultId?: string;
   programId: string;
+  gymId?: string;
+  classId?: string;
   name: string;
   phone: string;
   preferredTime?: string;

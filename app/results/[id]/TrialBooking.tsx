@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type ProgramOption = { id: string; title: string; schedule: string };
+type ProgramOption = { id: string; title: string; schedule: string }; // id = class id
 
 export function TrialBooking(props: { resultId: string; programs: ProgramOption[]; note: string }) {
   const [programId, setProgramId] = useState(props.programs[0]?.id ?? "");
@@ -37,7 +37,7 @@ export function TrialBooking(props: { resultId: string; programs: ProgramOption[
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resultId: props.resultId, programId, name, phone, preferredTime }),
+        body: JSON.stringify({ resultId: props.resultId, classId: programId, name, phone, preferredTime }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Κάτι πήγε στραβά.");
@@ -56,7 +56,7 @@ export function TrialBooking(props: { resultId: string; programs: ProgramOption[
         <div className="text-5xl">🥋</div>
         <h2 className="h-display mt-3 text-3xl">Κλείστηκε!</h2>
         <p className="mt-2 text-white/75">
-          Σε ευχαριστούμε, {name.trim().split(" ")[0]}. Θα σε πάρουμε τηλέφωνο για να επιβεβαιώσουμε το δοκιμαστικό στο{" "}
+          Σε ευχαριστούμε, {name.trim().split(" ")[0]}. Το γυμναστήριο θα σε πάρει τηλέφωνο για να επιβεβαιώσει το δοκιμαστικό:{" "}
           <strong>{selected?.title}</strong>.
         </p>
         <p className="mt-3 text-sm text-white/50">{props.note}</p>
