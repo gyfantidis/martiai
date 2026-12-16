@@ -33,3 +33,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .rise, .shimmer { animation: none; }
 }
+
+/* Same palette, spread across a wide desktop so the canvas doesn't look empty. */
+@media (min-width: 1280px) {
+  body {
+    background-image:
+      radial-gradient(72rem 40rem at 8% -8rem, rgb(139 92 246 / 0.26), transparent 68%),
+      radial-gradient(56rem 32rem at 96% 6%, rgb(34 211 238 / 0.12), transparent 64%),
+      radial-gradient(42rem 26rem at 72% 112%, rgb(217 70 239 / 0.1), transparent 70%);
+  }
+}

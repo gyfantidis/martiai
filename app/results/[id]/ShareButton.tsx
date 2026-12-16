@@ -24,7 +24,7 @@ export function ShareButton() {
   return (
     <button
       onClick={share}
-      className="block w-full rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 py-4 text-center text-lg font-semibold text-white shadow-xl shadow-violet-600/30 transition active:scale-[0.98]"
+      className="block w-full rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 py-4 text-center text-lg font-semibold text-white shadow-xl shadow-violet-600/30 transition active:scale-[0.98] md:hover:brightness-110 lg:py-5 lg:text-xl"
     >
       {copied ? "Αντιγράφηκε το link ✓" : "Μοιράσου τα αποτελέσματα"}
     </button>
