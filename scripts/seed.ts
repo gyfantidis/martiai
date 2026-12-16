@@ -2,19 +2,19 @@ import "dotenv/config";
 import { sql } from "drizzle-orm";
 import { CATALOG } from "../lib/catalog";
 import { getDb } from "../lib/db";
-import { useCases } from "../lib/db/schema";
+import { programs } from "../lib/db/schema";
 
 async function main() {
   const db = getDb();
   if (!db) throw new Error("DATABASE_URL is not set");
-  for (const uc of CATALOG) {
+  for (const p of CATALOG) {
     await db
-      .insert(useCases)
-      .values({ id: uc.id, title: uc.title, data: uc })
-      .onConflictDoUpdate({ target: useCases.id, set: { title: uc.title, data: uc } });
+      .insert(programs)
+      .values({ id: p.id, title: p.title, data: p })
+      .onConflictDoUpdate({ target: programs.id, set: { title: p.title, data: p } });
   }
-  const [{ count }] = await db.execute<{ count: string }>(sql`select count(*)::text as count from use_cases`);
-  console.log(`Seeded ${CATALOG.length} use cases (table now has ${count}).`);
+  const [{ count }] = await db.execute<{ count: string }>(sql`select count(*)::text as count from programs`);
+  console.log(`Seeded ${CATALOG.length} programs (table now has ${count}).`);
   process.exit(0);
 }
 

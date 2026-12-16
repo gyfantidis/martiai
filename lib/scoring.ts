@@ -1,50 +1,42 @@
 // Deterministic scoring: same answers -> same ranking, no AI involved.
-import { CATALOG, type UseCase } from "./catalog";
+import { CATALOG, type AgeGroup, type Program } from "./catalog";
 import { CHOICE_QUESTIONS, findOption, type Answers } from "./questions";
 
 export type Scored = {
-  useCase: UseCase;
+  program: Program;
   score: number; // 0-100, relative to the best match
   matched: string[]; // why it fits (Greek labels)
   warnings: string[]; // constraints it breaks (Greek)
 };
 
 const TAG_LABELS: Record<string, string> = {
-  retail: "λιανική",
-  hospitality: "εστίαση/τουρισμός",
-  services: "υπηρεσίες",
-  health: "υγεία",
-  operations: "παραγωγή/αποθήκη",
-  education: "εκπαίδευση",
-  customers: "επικοινωνία με πελάτες",
-  support: "εξυπηρέτηση",
-  marketing: "marketing",
-  content: "περιεχόμενο",
-  documents: "έγγραφα/τιμολόγια",
-  admin: "γραφειοκρατία",
-  sales: "πωλήσεις",
-  data: "δεδομένα",
-  reporting: "αναφορές",
-  scheduling: "ραντεβού/κρατήσεις",
-  solo: "μονοπρόσωπη",
-  small: "μικρή ομάδα",
-  team: "μεγαλύτερη ομάδα",
+  selfdefense: "αυτοάμυνα",
+  fitness: "φυσική κατάσταση",
+  compete: "αγώνες",
+  discipline: "πειθαρχία/αυτοπεποίθηση",
+  stress: "εκτόνωση",
+  skill: "τεχνική",
+  striking: "χτυπήματα",
+  grappling: "πάλη",
+  mixed: "συνδυασμός",
+  women: "τμήμα γυναικών",
 };
 
 // Words in the free-text answer that hint at a tag (lowercase, accents stripped).
 const KEYWORDS: [RegExp, string[]][] = [
-  [/viber|whatsapp|messenger|μηνυμ|τηλεφων|ερωτησ|πελατ|email|mail/, ["customers", "support"]],
-  [/παραγγελ|order/, ["customers", "operations"]],
-  [/τιμολογ|αποδειξ|mydata|λογιστ|παραστατ|χαρτι|γραφειοκρατ|εγγραφ/, ["documents", "admin"]],
-  [/instagram|facebook|tiktok|social|post|διαφημ|marketing|αγγελι/, ["marketing", "content"]],
-  [/ραντεβου|κρατησ|booking|airbnb|δωματι|τραπεζ/, ["scheduling", "customers"]],
-  [/e-?shop|eshop|skroutz|προιον|καταστημα|woocommerce|shopify/, ["retail", "content"]],
-  [/αποθηκ|αποθεμα|stock|πρωτ[εη]ς? υλ|σπατα|πεταμ/, ["operations", "data"]],
-  [/excel|αναφορ|report|νουμερ|πωλησ|εσοδ|εξοδ/, ["data", "reporting"]],
-  [/leads?|προσφορ|νεους πελατ|follow/, ["sales"]],
-  [/μαθημ|μαθητ|σεμιναρ|εκπαιδ|φροντιστ/, ["education", "content"]],
-  [/συναντησ|meeting|σημειωσ|κλησ/, ["admin", "team"]],
+  [/αυτοαμυν|ασφαλ|επιθεσ|βραδυ|δρομο|κινδυν/, ["selfdefense"]],
+  [/κιλα|αδυνατ|χασω|θερμιδ|γυμναστ|φορμα|cardio/, ["fitness"]],
+  [/αγων|πρωταθλ|μεταλλι|ρινγκ|ring|fight/, ["compete"]],
+  [/ντροπαλ|bullying|μπουλινγκ|πειθαρχ|αυτοπεποιθ|φιλους|συγκεντρ|ενεργητικ|υπερκινητ/, ["discipline"]],
+  [/αγχος|στρες|stress|εκτονω|νευρα|ξεσπασ/, ["stress"]],
+  [/ξανα|παλια|εκανα|ζωνη|τεχνικ/, ["skill"]],
+  [/κλωτσ|γροθ|σακο|μποξ|box|kick/, ["striking"]],
+  [/παλη|λαβ|εδαφος|jiu|bjj|judo|τζουντο|wrestl/, ["grappling"]],
+  [/γυναικ|κοπελ|μονο γυναικ/, ["women", "selfdefense"]],
 ];
+
+// Free-text hints that the person needs a gentler program.
+const GENTLE = /τραυμα|γονατ|μεση|αυχεν|ωμο|πονο|εγχειρ|κηλη|ηλικια|50|60/;
 
 function normalize(text: string): string {
   return text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -60,48 +52,53 @@ function level(answers: Answers, questionId: string): number {
   return findOption(questionId, answers[questionId])?.level ?? 0;
 }
 
-export function scoreUseCases(answers: Answers): Scored[] {
-  // Tags from the answers. "pain" and the free text count double: they say what hurts most.
+export function scorePrograms(answers: Answers): Scored[] {
+  const age = (answers.who ?? "adult") as AgeGroup;
+
+  // Tags from the answers. The goal counts double, the free text counts double too.
   const tags: Record<string, number> = {};
   for (const q of CHOICE_QUESTIONS) {
-    for (const t of findOption(q.id, answers[q.id])?.tags ?? []) tags[t] = (tags[t] ?? 0) + (q.id === "pain" ? 2 : 1);
+    for (const t of findOption(q.id, answers[q.id])?.tags ?? []) tags[t] = (tags[t] ?? 0) + (q.id === "goal" ? 2 : 1);
   }
   for (const t of tagsFromText(answers.about)) tags[t] = (tags[t] ?? 0) + 2;
 
-  const tech = level(answers, "tech");
-  const budget = level(answers, "budget");
-  const data = level(answers, "data");
-  const timeline = level(answers, "timeline");
+  const contact = level(answers, "contact");
+  const experience = level(answers, "experience");
+  const fitness = level(answers, "fitness");
+  const gentle = GENTLE.test(normalize(answers.about ?? ""));
+  const womenOnly = tags.women !== undefined;
 
-  const scored = CATALOG.map((uc) => {
-    let raw = 0;
+  const scored = CATALOG.filter((p) => p.ages.includes(age)).map((p) => {
+    let raw = 1;
     const matched: string[] = [];
     const warnings: string[] = [];
-    for (const [tag, weight] of Object.entries(uc.tags)) {
+    for (const [tag, weight] of Object.entries(p.tags)) {
       if (tags[tag]) {
         raw += weight * tags[tag];
         matched.push(TAG_LABELS[tag] ?? tag);
       }
     }
-    if (tech < uc.minTech) { raw -= 4 * (uc.minTech - tech); warnings.push("θέλει περισσότερη τεχνική άνεση"); }
-    if (budget < uc.minBudget) { raw -= 4 * (uc.minBudget - budget); warnings.push("πάνω από το budget"); }
-    if (data < uc.minData) { raw -= 3 * (uc.minData - data); warnings.push("θέλει περισσότερα ψηφιακά δεδομένα"); }
-    if (timeline === 0 && uc.timeToValue === "days") { raw += 3; matched.push("γρήγορο αποτέλεσμα"); }
-    if (timeline === 0 && uc.timeToValue === "months") { raw -= 3; warnings.push("αργεί να αποδώσει"); }
-    return { useCase: uc, raw, matched, warnings };
+    if (womenOnly && p.id === "women-sd") { raw += 8; matched.push(TAG_LABELS.women); }
+    if (p.contact > contact) { raw -= 6 * (p.contact - contact); warnings.push("περισσότερη επαφή απ' όση θέλει"); }
+    if (!p.beginnerFriendly && experience === 0) { raw -= 6; warnings.push("όχι για αρχάριους"); }
+    if (p.intensity > fitness + 1) { raw -= 3; warnings.push("πολύ έντονο για τη φυσική κατάσταση"); }
+    if (gentle && p.intensity === 2) { raw -= 4; warnings.push("έντονο, με αναφορά σε τραυματισμό"); }
+    if (gentle && p.id === "private") { raw += 4; matched.push("προσαρμογή σε τραυματισμό"); }
+    if (experience === 0 && p.beginnerFriendly) matched.push("φιλικό για αρχάριους");
+    return { program: p, raw, matched, warnings };
   });
 
   const max = Math.max(1, ...scored.map((s) => s.raw));
   return scored
     .map((s) => ({
-      useCase: s.useCase,
+      program: s.program,
       score: Math.max(0, Math.round((s.raw / max) * 100)),
       matched: s.matched,
       warnings: s.warnings,
     }))
-    .sort((a, b) => b.score - a.score || a.useCase.id.localeCompare(b.useCase.id));
+    .sort((a, b) => b.score - a.score || a.program.id.localeCompare(b.program.id));
 }
 
-export function topN(answers: Answers, n = 7): Scored[] {
-  return scoreUseCases(answers).slice(0, n);
+export function topN(answers: Answers, n = 6): Scored[] {
+  return scorePrograms(answers).slice(0, n);
 }

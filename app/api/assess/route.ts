@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cleanAnswers, validateAnswers } from "@/lib/questions";
 import { topN } from "@/lib/scoring";
 import { recommend } from "@/lib/grok";
-import { newId, saveAssessment } from "@/lib/store";
+import { newId, saveResult } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -19,14 +19,14 @@ export async function POST(req: Request) {
   if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
   const answers = cleanAnswers(body.answers);
 
-  // Scoring ranks all use cases; Grok chooses 3 of the top 7.
-  const candidates = topN(answers, 7);
+  // Scoring ranks the programs open to this age group; Grok chooses 3 of the top 6.
+  const candidates = topN(answers, 6);
   const rec = await recommend(answers, candidates);
 
-  const assessment = {
+  const result = {
     id: newId(),
     answers,
-    top5: candidates.map((s) => ({ id: s.useCase.id, score: s.score })), // column name kept; holds the top 7
+    candidates: candidates.map((s) => ({ id: s.program.id, score: s.score })),
     picks: rec.picks,
     summary: rec.summary,
     source: rec.source,
@@ -34,14 +34,14 @@ export async function POST(req: Request) {
   };
 
   try {
-    await saveAssessment(assessment);
+    await saveResult(result);
   } catch (err) {
     console.error("[assess] save failed:", err);
     return NextResponse.json({ error: "Δεν μπορέσαμε να αποθηκεύσουμε το αποτέλεσμα. Δοκίμασε ξανά." }, { status: 500 });
   }
 
   return NextResponse.json({
-    ...assessment,
+    ...result,
     model: rec.model,
     ms: rec.ms,
     ...(rec.error ? { grokError: rec.error } : {}),

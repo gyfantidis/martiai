@@ -9,7 +9,7 @@ export type Pick = {
   headline?: string;
   why: string;
   firstStep: string;
-  hoursPerWeek?: number;
+  sessionsPerWeek?: number;
   watchOut?: string;
 };
 export type Recommendation = {
@@ -54,7 +54,7 @@ export async function recommend(answers: Answers, candidates: Scored[]): Promise
 }
 
 async function callGrok(apiKey: string, a: Attempt, answers: Answers, candidates: Scored[]): Promise<Recommendation> {
-  const ids = candidates.map((s) => s.useCase.id);
+  const ids = candidates.map((s) => s.program.id);
   const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
@@ -94,7 +94,7 @@ async function callGrok(apiKey: string, a: Attempt, answers: Answers, candidates
       headline: str(p.headline) || undefined,
       why: str(p.why),
       firstStep: str(p.firstStep),
-      hoursPerWeek: Number.isFinite(p.hoursPerWeek) ? Math.max(0, Math.min(40, Math.round(p.hoursPerWeek))) : undefined,
+      sessionsPerWeek: Number.isFinite(p.sessionsPerWeek) ? Math.max(1, Math.min(5, Math.round(p.sessionsPerWeek))) : undefined,
       watchOut: str(p.watchOut) || undefined,
     }))
     .filter((p: Pick, i: number, arr: Pick[]) => arr.findIndex((x) => x.id === p.id) === i)
@@ -118,13 +118,13 @@ export function fallback(candidates: Scored[], error?: string): Recommendation {
   return {
     source: "fallback",
     error,
-    summary: "Αυτές είναι οι τρεις λύσεις AI που ταιριάζουν καλύτερα στις απαντήσεις σου.",
+    summary: "Αυτά είναι τα τρία τμήματα που ταιριάζουν καλύτερα στις απαντήσεις σου. Το πρώτο μάθημα είναι δωρεάν.",
     picks: candidates.slice(0, 3).map((s) => ({
-      id: s.useCase.id,
-      why: `${s.useCase.summary}${s.matched.length ? ` Ταιριάζει με: ${s.matched.slice(0, 3).join(", ")}.` : ""}`,
-      firstStep: `Δοκίμασε το ${s.useCase.tools[0]} (υπάρχει δωρεάν δοκιμή) σε μία πραγματική δουλειά αυτής της εβδομάδας.`,
-      hoursPerWeek: s.useCase.hours,
-      watchOut: s.useCase.risk,
+      id: s.program.id,
+      why: `${s.program.summary}${s.matched.length ? ` Ταιριάζει με: ${s.matched.slice(0, 3).join(", ")}.` : ""}`,
+      firstStep: `Έλα για δωρεάν δοκιμαστικό (${s.program.schedule}). Φέρε φόρμα, νερό και πετσέτα.`,
+      sessionsPerWeek: 2,
+      watchOut: s.program.risk,
     })),
   };
 }

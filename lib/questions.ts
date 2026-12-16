@@ -1,12 +1,12 @@
-// The assessment: what we ask a small business before recommending AI use cases.
-// Choice options carry tags; lib/scoring.ts matches tags against the catalog.
+// The quiz: what we ask a visitor before recommending martial arts programs.
+// Choice options carry tags (matched against program tags) and/or levels (ordinal answers).
 
 export type Option = {
   value: string;
   label: string;
   emoji?: string;
   tags?: string[];
-  level?: number; // for ordinal questions (data, tech, budget, timeline)
+  level?: number;
 };
 
 export type Question =
@@ -18,94 +18,91 @@ export const ABOUT_MAX = 300;
 export const QUESTIONS: Question[] = [
   {
     kind: "choice",
-    id: "industry",
-    title: "Τι επιχείρηση έχεις;",
+    id: "who",
+    title: "Για ποιον ψάχνεις;",
     options: [
-      { value: "retail", emoji: "🛍️", label: "Λιανική / e-shop", tags: ["retail", "customers", "marketing"] },
-      { value: "hospitality", emoji: "🍽️", label: "Εστίαση / τουρισμός", tags: ["hospitality", "customers", "scheduling"] },
-      { value: "services", emoji: "💼", label: "Υπηρεσίες / γραφείο", tags: ["services", "documents", "sales"] },
-      { value: "health", emoji: "🩺", label: "Υγεία / ευεξία", tags: ["health", "scheduling", "documents"] },
-      { value: "manufacturing", emoji: "🏭", label: "Παραγωγή / logistics", tags: ["operations", "data"] },
-      { value: "education", emoji: "🎓", label: "Εκπαίδευση / φροντιστήριο", tags: ["education", "content", "customers"] },
+      { value: "adult", emoji: "🧑", label: "Για μένα (18+)" },
+      { value: "teen", emoji: "🧑‍🎓", label: "Για έφηβο (13–17)" },
+      { value: "kid", emoji: "🧒", label: "Για παιδί (8–12)" },
+      { value: "little", emoji: "👶", label: "Για μικρό παιδί (4–7)" },
     ],
   },
   {
     kind: "choice",
-    id: "size",
-    title: "Πόσοι είστε στην ομάδα;",
+    id: "goal",
+    title: "Ποιος είναι ο κύριος στόχος;",
+    hint: "Διάλεξε τον πιο σημαντικό.",
     options: [
-      { value: "solo", emoji: "🙋", label: "Μόνο εγώ", tags: ["solo"], level: 0 },
-      { value: "small", emoji: "👥", label: "2–10 άτομα", tags: ["small"], level: 1 },
-      { value: "medium", emoji: "🏢", label: "11–50 άτομα", tags: ["team"], level: 2 },
-      { value: "large", emoji: "🏙️", label: "50+ άτομα", tags: ["team", "data"], level: 3 },
+      { value: "selfdefense", emoji: "🛡️", label: "Αυτοάμυνα & ασφάλεια", tags: ["selfdefense"] },
+      { value: "fitness", emoji: "🔥", label: "Φυσική κατάσταση & αδυνάτισμα", tags: ["fitness"] },
+      { value: "compete", emoji: "🏆", label: "Αγώνες & πρωταθλήματα", tags: ["compete"] },
+      { value: "discipline", emoji: "🥋", label: "Πειθαρχία & αυτοπεποίθηση", tags: ["discipline"] },
+      { value: "stress", emoji: "😮‍💨", label: "Εκτόνωση & λιγότερο άγχος", tags: ["stress", "fitness"] },
+      { value: "skill", emoji: "🎯", label: "Τεχνική & να μάθω μια τέχνη σωστά", tags: ["skill"] },
     ],
   },
   {
     kind: "choice",
-    id: "pain",
-    title: "Πού πάει ο περισσότερος χρόνος σου;",
-    hint: "Διάλεξε το μεγαλύτερο.",
+    id: "style",
+    title: "Τι σε τραβάει περισσότερο;",
     options: [
-      { value: "customers", emoji: "💬", label: "Απαντήσεις σε πελάτες", tags: ["customers", "support"] },
-      { value: "admin", emoji: "🧾", label: "Χαρτιά, τιμολόγια, γραφειοκρατία", tags: ["documents", "admin"] },
-      { value: "marketing", emoji: "📣", label: "Posts & διαφήμιση", tags: ["marketing", "content"] },
-      { value: "sales", emoji: "🎯", label: "Εύρεση πελατών & follow-up", tags: ["sales"] },
-      { value: "reporting", emoji: "📊", label: "Αναφορές & νούμερα", tags: ["data", "reporting"] },
-      { value: "scheduling", emoji: "📅", label: "Ραντεβού & κρατήσεις", tags: ["scheduling", "customers"] },
+      { value: "striking", emoji: "🥊", label: "Χτυπήματα: γροθιές & κλωτσιές", tags: ["striking"] },
+      { value: "grappling", emoji: "🤼", label: "Πάλη: λαβές, ρίψεις, έδαφος", tags: ["grappling"] },
+      { value: "mixed", emoji: "⚔️", label: "Λίγο απ' όλα", tags: ["striking", "grappling", "mixed"] },
+      { value: "unsure", emoji: "🤷", label: "Δεν ξέρω ακόμα" },
     ],
   },
   {
     kind: "choice",
-    id: "data",
-    title: "Πού κρατάς τα στοιχεία της επιχείρησης;",
+    id: "contact",
+    title: "Πόση επαφή είσαι άνετος να έχεις;",
     options: [
-      { value: "paper", emoji: "📒", label: "Κυρίως σε χαρτί", level: 0 },
-      { value: "sheets", emoji: "📄", label: "Excel & email", level: 1 },
-      { value: "software", emoji: "🖥️", label: "Σε πρόγραμμα (ERP, CRM, κρατήσεων)", level: 2 },
-      { value: "rich", emoji: "🔌", label: "Πολλά ψηφιακά δεδομένα & APIs", level: 3 },
+      { value: "none", emoji: "🫧", label: "Καθόλου: μόνο σάκος & τεχνική", level: 0 },
+      { value: "light", emoji: "🤝", label: "Ελαφριά, με προστατευτικά", level: 1 },
+      { value: "full", emoji: "💥", label: "Κανονικό sparring, χωρίς πρόβλημα", level: 2 },
     ],
   },
   {
     kind: "choice",
-    id: "tech",
-    title: "Πόσο άνετοι είστε με την τεχνολογία;",
+    id: "experience",
+    title: "Έχεις κάνει πολεμικές τέχνες;",
     options: [
-      { value: "low", emoji: "🐢", label: "Τα θέλουμε απλά", level: 0 },
-      { value: "medium", emoji: "🚲", label: "Δοκιμάζουμε νέες εφαρμογές", level: 1 },
-      { value: "high", emoji: "🚀", label: "Έχουμε developer", level: 2 },
+      { value: "none", emoji: "🌱", label: "Ποτέ", level: 0 },
+      { value: "some", emoji: "🌿", label: "Λίγο, κάποτε", level: 1 },
+      { value: "solid", emoji: "🌳", label: "Ναι, πάνω από 2 χρόνια", level: 2 },
     ],
   },
   {
     kind: "choice",
-    id: "budget",
-    title: "Μηνιαίο budget για εργαλεία AI;",
+    id: "fitness",
+    title: "Πώς είναι η φυσική κατάσταση σήμερα;",
     options: [
-      { value: "low", emoji: "🪙", label: "Κάτω από 50€", level: 0 },
-      { value: "mid", emoji: "💶", label: "50–500€", level: 1 },
-      { value: "high", emoji: "💰", label: "500€+", level: 2 },
+      { value: "low", emoji: "🛋️", label: "Χαμηλή, ξεκινάω από το μηδέν", level: 0 },
+      { value: "mid", emoji: "🚶", label: "Μέτρια, κινούμαι πού και πού", level: 1 },
+      { value: "high", emoji: "🏃", label: "Καλή, προπονούμαι τακτικά", level: 2 },
     ],
   },
   {
     kind: "choice",
-    id: "timeline",
-    title: "Πότε θέλεις να δεις αποτέλεσμα;",
+    id: "frequency",
+    title: "Πόσες φορές την εβδομάδα μπορείς να έρθεις;",
     options: [
-      { value: "week", emoji: "⚡", label: "Μέσα στην εβδομάδα", level: 0 },
-      { value: "quarter", emoji: "📆", label: "Μέσα στο τρίμηνο", level: 1 },
-      { value: "year", emoji: "🗓️", label: "Μέσα στη χρονιά", level: 2 },
+      { value: "1", emoji: "1️⃣", label: "1–2 φορές", level: 0 },
+      { value: "3", emoji: "3️⃣", label: "3 φορές", level: 1 },
+      { value: "4", emoji: "🔥", label: "4+ φορές", level: 2 },
     ],
   },
   {
     kind: "text",
     id: "about",
-    title: "Πες μας με δυο λόγια τι κάνεις",
-    hint: "Και ποια δουλειά βαριέσαι περισσότερο. Όσο πιο συγκεκριμένα, τόσο καλύτερες προτάσεις.",
-    placeholder: "π.χ. Φούρνος στην Καλαμαριά. Χάνω 2 ώρες τη μέρα σε παραγγελίες από Viber.",
+    title: "Κάτι ακόμα που πρέπει να ξέρει ο coach;",
+    hint: "Τραυματισμοί, ωράρια, φόβοι, στόχοι. Προαιρετικό, αλλά βοηθάει πολύ.",
+    placeholder: "π.χ. Δουλεύω ως αργά, μπορώ μόνο βράδια. Έχω ένα θέμα στο γόνατο.",
     maxLength: ABOUT_MAX,
     examples: [
-      "Φούρνος στην Καλαμαριά, παίρνουμε παραγγελίες από Viber",
-      "Λογιστικό γραφείο, βάζουμε τιμολόγια στο myDATA με το χέρι",
-      "Ενοικιαζόμενα δωμάτια, απαντάω σε email επισκεπτών όλη μέρα",
+      "Θέλω να χάσω 10 κιλά και να νιώθω ασφαλής το βράδυ",
+      "Ο γιος μου είναι ντροπαλός και θέλει να κάνει φίλους",
+      "Έκανα καράτε παιδί και θέλω να ξαναρχίσω",
     ],
   },
 ];
@@ -152,4 +149,8 @@ export function describeAnswers(answers: Answers): { question: string; answer: s
     question: q.title,
     answer: findOption(q.id, answers[q.id])?.label ?? "—",
   }));
+}
+
+export function isChild(answers: Answers): boolean {
+  return answers.who !== "adult";
 }

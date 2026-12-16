@@ -6,4 +6,6 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: { url: process.env.DATABASE_URL ?? "" },
+  // Only manage these tables; anything else in the database is left alone.
+  tablesFilter: ["programs", "quiz_results", "leads"],
 });

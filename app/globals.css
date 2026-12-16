@@ -7,11 +7,29 @@ html {
 }
 
 body {
-  @apply bg-slate-950 text-slate-100 antialiased;
+  @apply bg-ink text-bone antialiased;
   background-image:
-    radial-gradient(60rem 30rem at 50% -10rem, rgb(139 92 246 / 0.22), transparent 70%),
-    radial-gradient(40rem 20rem at 110% 30%, rgb(34 211 238 / 0.08), transparent 70%);
+    radial-gradient(50rem 24rem at 100% -6rem, rgb(220 38 38 / 0.18), transparent 70%),
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.018) 0 2px, transparent 2px 14px);
   background-attachment: fixed;
+}
+
+@layer components {
+  .h-display {
+    @apply font-display font-bold uppercase leading-[0.95] tracking-tight;
+  }
+  .btn-primary {
+    @apply block w-full rounded-xl bg-blood py-4 text-center font-display text-lg font-bold uppercase tracking-wide text-white shadow-[0_10px_30px_-10px_rgb(220_38_38/0.7)] transition active:scale-[0.98] active:bg-blood-dark disabled:opacity-40 disabled:shadow-none;
+  }
+  .btn-ghost {
+    @apply block w-full rounded-xl border border-white/15 py-4 text-center font-display text-lg font-bold uppercase tracking-wide text-bone transition active:bg-white/10;
+  }
+  .card {
+    @apply rounded-2xl border border-white/10 bg-mat;
+  }
+  .kicker {
+    @apply font-display text-xs font-bold uppercase tracking-[0.2em] text-blood-light;
+  }
 }
 
 @keyframes rise {
@@ -20,16 +38,18 @@ body {
 }
 .rise { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+@keyframes strike {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
 }
-.shimmer {
-  background: linear-gradient(90deg, rgb(30 41 59) 0%, rgb(51 65 85) 50%, rgb(30 41 59) 100%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
-}
+.strike { animation: strike 0.9s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .shimmer { animation: none; }
+  .rise, .strike { animation: none; }
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-xl border border-white/10 bg-ink px-4 py-3.5 text-base text-bone placeholder:text-white/30 focus:border-blood focus:outline-none focus:ring-2 focus:ring-blood/30;
+  }
 }

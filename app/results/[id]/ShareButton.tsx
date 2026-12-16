@@ -7,10 +7,9 @@ export function ShareButton() {
 
   async function share() {
     const url = window.location.href;
-    const data = { title: "martiAI", text: "Οι 3 πρώτες νίκες μου με AI", url };
     try {
       if (navigator.share) {
-        await navigator.share(data);
+        await navigator.share({ title: "martiAI", text: "Δες ποιο πολεμικό άθλημα μου ταιριάζει 🥋", url });
         return;
       }
       await navigator.clipboard.writeText(url);
@@ -22,11 +21,8 @@ export function ShareButton() {
   }
 
   return (
-    <button
-      onClick={share}
-      className="block w-full rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 py-4 text-center text-lg font-semibold text-white shadow-xl shadow-violet-600/30 transition active:scale-[0.98]"
-    >
-      {copied ? "Αντιγράφηκε το link ✓" : "Μοιράσου τα αποτελέσματα"}
+    <button onClick={share} className="btn-ghost">
+      {copied ? "Αντιγράφηκε το link ✓" : "Μοιράσου το"}
     </button>
   );
 }

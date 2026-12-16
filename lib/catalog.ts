@@ -1,163 +1,165 @@
-// Catalog of AI use cases we can recommend. Scoring ranks them, Grok picks 3 of the top 7.
+// The academy's programs. Scoring ranks them, Grok picks 3.
+// DEMO DATA: schedules, prices and coaches are placeholders. Replace with the real academy's.
 
-export type UseCase = {
+export type AgeGroup = "adult" | "teen" | "kid" | "little";
+
+export type Program = {
   id: string;
   title: string;
   emoji: string;
   summary: string;
-  tags: Record<string, number>; // tag -> weight
-  minTech: number; // 0 low, 1 medium, 2 high
-  minBudget: number; // 0 <€50, 1 €50–500, 2 €500+
-  minData: number; // 0 paper, 1 sheets, 2 software, 3 rich
-  timeToValue: "days" | "weeks" | "months";
-  cost: string; // typical monthly cost, shown as-is
-  setup: string; // typical setup effort, shown as-is
-  hours: number; // rough hours saved per week, used by the fallback
+  ages: AgeGroup[];
+  tags: Record<string, number>; // tag -> weight (goal/style tags from lib/questions.ts)
+  contact: number; // 0 none, 1 light, 2 full sparring
+  intensity: number; // 0 gentle, 1 medium, 2 hard
+  beginnerFriendly: boolean;
+  schedule: string; // shown as-is
+  price: string; // shown as-is
+  coach: string;
   risk: string; // what to watch out for, used by the fallback
-  tools: string[];
 };
 
-export const TIME_TO_VALUE_EL: Record<UseCase["timeToValue"], string> = {
-  days: "σε λίγες μέρες",
-  weeks: "σε λίγες εβδομάδες",
-  months: "σε λίγους μήνες",
+export const ACADEMY = {
+  name: "martiAI Academy",
+  city: "Θεσσαλονίκη",
+  trialNote: "Το πρώτο μάθημα είναι δωρεάν. Φέρε φόρμα, νερό και πετσέτα.",
 };
 
-export const CATALOG: UseCase[] = [
+export const CATALOG: Program[] = [
   {
-    id: "support-chatbot",
-    title: "Chatbot εξυπηρέτησης πελατών",
-    emoji: "💬",
-    summary: "Ένας AI βοηθός που απαντά 24/7 στις συχνές ερωτήσεις πελατών στο site, στο Viber ή στο WhatsApp.",
-    tags: { customers: 3, support: 4, retail: 2, hospitality: 2, education: 1 },
-    minTech: 1, minBudget: 1, minData: 1, timeToValue: "weeks",
-    cost: "30–150€/μήνα", setup: "1–2 εβδομάδες", hours: 6,
-    risk: "Δώσε του μόνο σωστές, ενημερωμένες πληροφορίες και πάντα επιλογή «μίλα με άνθρωπο».",
-    tools: ["Chatbase", "Tidio", "ManyChat (Viber/Messenger)"],
+    id: "bjj",
+    title: "Brazilian Jiu-Jitsu",
+    emoji: "🤼",
+    summary: "Πάλη στο έδαφος με λαβές και ακινητοποιήσεις. Ο μικρότερος νικά τον μεγαλύτερο με τεχνική, όχι με δύναμη.",
+    ages: ["adult", "teen"],
+    tags: { grappling: 5, selfdefense: 3, skill: 3, compete: 2, stress: 2, mixed: 1 },
+    contact: 1, intensity: 1, beginnerFriendly: true,
+    schedule: "Δευ/Τετ/Παρ 19:30", price: "60€/μήνα", coach: "Νίκος",
+    risk: "Ξεκίνα με χαλαρό rolling· πες στον coach για τραυματισμούς σε γόνατα ή αυχένα.",
   },
   {
-    id: "faq-replies",
-    title: "Έτοιμες απαντήσεις σε email & μηνύματα",
-    emoji: "✉️",
-    summary: "Το AI γράφει την απάντηση σε email και μηνύματα πελατών σε δευτερόλεπτα· εσύ την ελέγχεις και πατάς αποστολή.",
-    tags: { customers: 3, support: 3, solo: 2, small: 1, services: 1 },
-    minTech: 0, minBudget: 0, minData: 0, timeToValue: "days",
-    cost: "0–20€/μήνα", setup: "1 απόγευμα", hours: 4,
-    risk: "Διάβαζε πάντα την απάντηση πριν φύγει, ειδικά για τιμές και διαθεσιμότητα.",
-    tools: ["Grok / ChatGPT", "Gmail με Gemini", "Outlook Copilot"],
+    id: "muay-thai",
+    title: "Muay Thai",
+    emoji: "🦵",
+    summary: "Η «τέχνη των 8 όπλων»: γροθιές, κλωτσιές, γόνατα, αγκώνες. Τεράστια φυσική κατάσταση και αυτοπεποίθηση.",
+    ages: ["adult", "teen"],
+    tags: { striking: 5, fitness: 3, compete: 3, stress: 3, selfdefense: 2 },
+    contact: 1, intensity: 2, beginnerFriendly: true,
+    schedule: "Τρι/Πεμ 20:00, Σαβ 12:00", price: "55€/μήνα", coach: "Μαρία",
+    risk: "Οι πρώτες εβδομάδες κουράζουν πολύ· πάρε επιγονατίδες και κράτα σταθερό ρυθμό.",
   },
   {
-    id: "social-content",
-    title: "Μηχανή περιεχομένου για social",
-    emoji: "📱",
-    summary: "Posts, λεζάντες και εικόνες για έναν μήνα από λίγες φωτογραφίες προϊόντων και ιδέες.",
-    tags: { marketing: 4, content: 3, retail: 2, hospitality: 2, solo: 1, small: 1 },
-    minTech: 0, minBudget: 0, minData: 0, timeToValue: "days",
-    cost: "0–15€/μήνα", setup: "1 απόγευμα", hours: 4,
-    risk: "Κράτα το δικό σου ύφος· τα γενικόλογα AI posts φαίνονται από μακριά.",
-    tools: ["Canva Magic Studio", "Grok", "Meta Business Suite"],
+    id: "boxing",
+    title: "Boxing",
+    emoji: "🥊",
+    summary: "Καθαρή τεχνική στις γροθιές, κινήσεις ποδιών και αντανακλαστικά. Απλό για αρχάριους, βαθύ για προχωρημένους.",
+    ages: ["adult", "teen"],
+    tags: { striking: 4, fitness: 3, stress: 3, compete: 2, skill: 2 },
+    contact: 1, intensity: 2, beginnerFriendly: true,
+    schedule: "Δευ/Τετ 18:30, Παρ 20:00", price: "50€/μήνα", coach: "Γιώργος",
+    risk: "Δέσε σωστά τους καρπούς (bandages) από την πρώτη μέρα.",
   },
   {
-    id: "product-descriptions",
-    title: "Περιγραφές προϊόντων & SEO",
-    emoji: "🛍️",
-    summary: "Περιγραφές, μεταφράσεις και SEO κείμενα για όλο τον κατάλογο του e-shop μαζικά.",
-    tags: { retail: 4, marketing: 2, content: 2 },
-    minTech: 0, minBudget: 0, minData: 1, timeToValue: "days",
-    cost: "0–30€/μήνα", setup: "1–2 μέρες", hours: 5,
-    risk: "Έλεγξε τεχνικά χαρακτηριστικά και διαστάσεις· το AI μπορεί να επινοήσει λεπτομέρειες.",
-    tools: ["Grok / ChatGPT", "Shopify Magic", "WooCommerce AI plugins"],
+    id: "kickfit",
+    title: "Kickboxing Fitness",
+    emoji: "🔥",
+    summary: "Προπόνηση σε σάκο με μουσική, χωρίς sparring. Καίει θερμίδες, βγάζει το άγχος, μαθαίνεις βασικά χτυπήματα.",
+    ages: ["adult", "teen"],
+    tags: { fitness: 5, stress: 4, striking: 2 },
+    contact: 0, intensity: 1, beginnerFriendly: true,
+    schedule: "Δευ–Παρ 08:00 & 18:00", price: "45€/μήνα", coach: "Ελένη",
+    risk: "Μην το παρακάνεις την πρώτη εβδομάδα· ζέσταμα ώμων πριν από κάθε μάθημα.",
   },
   {
-    id: "document-processing",
-    title: "Αυτόματη ανάγνωση τιμολογίων & παραστατικών",
-    emoji: "🧾",
-    summary: "Τιμολόγια, αποδείξεις και φόρμες γίνονται αυτόματα δομημένα δεδομένα, έτοιμα για λογιστήριο και myDATA.",
-    tags: { documents: 4, admin: 4, services: 2, operations: 2, health: 1 },
-    minTech: 1, minBudget: 1, minData: 0, timeToValue: "weeks",
-    cost: "30–200€/μήνα", setup: "1–2 εβδομάδες", hours: 6,
-    risk: "Ξεκίνα με έλεγχο από άνθρωπο μέχρι να εμπιστευτείς την ακρίβεια.",
-    tools: ["Rossum", "Docparser", "Google Document AI"],
+    id: "mma",
+    title: "MMA",
+    emoji: "⚔️",
+    summary: "Συνδυασμός χτυπημάτων και πάλης. Το πιο ολοκληρωμένο σύστημα για αγώνες και ρεαλιστική αυτοάμυνα.",
+    ages: ["adult"],
+    tags: { mixed: 5, compete: 4, striking: 2, grappling: 2, selfdefense: 2 },
+    contact: 2, intensity: 2, beginnerFriendly: false,
+    schedule: "Τρι/Πεμ 21:00", price: "70€/μήνα", coach: "Νίκος & Μαρία",
+    risk: "Καλύτερα με βάση σε BJJ ή Muay Thai πρώτα· θέλει καλή φυσική κατάσταση.",
   },
   {
-    id: "meeting-notes",
-    title: "Σημειώσεις συναντήσεων & follow-ups",
-    emoji: "📝",
-    summary: "Καταγραφή κλήσεων και συναντήσεων με αυτόματη σύνοψη, εκκρεμότητες και email follow-up.",
-    tags: { services: 3, sales: 2, team: 2, small: 1, admin: 2 },
-    minTech: 0, minBudget: 0, minData: 0, timeToValue: "days",
-    cost: "0–20€/μήνα", setup: "1 ώρα", hours: 3,
-    risk: "Ζήτα συγκατάθεση πριν καταγράψεις συνομιλία (GDPR).",
-    tools: ["Fireflies", "Otter", "Granola"],
+    id: "krav-maga",
+    title: "Krav Maga",
+    emoji: "🛡️",
+    summary: "Πρακτική αυτοάμυνα για πραγματικές καταστάσεις: απελευθερώσεις από λαβές, άμυνα σε επίθεση, διαφυγή.",
+    ages: ["adult", "teen"],
+    tags: { selfdefense: 5, mixed: 2, fitness: 2, striking: 1, grappling: 1 },
+    contact: 1, intensity: 1, beginnerFriendly: true,
+    schedule: "Τρι/Πεμ 19:00", price: "55€/μήνα", coach: "Δημήτρης",
+    risk: "Οι ασκήσεις πίεσης είναι έντονες· σταμάτα πάντα αν κάτι πονάει.",
   },
   {
-    id: "lead-scoring",
-    title: "Αξιολόγηση leads & προσωποποιημένο outreach",
+    id: "women-sd",
+    title: "Αυτοάμυνα Γυναικών",
+    emoji: "💪",
+    summary: "Τμήμα μόνο για γυναίκες, σε ασφαλές περιβάλλον: επίγνωση κινδύνου, βασικές απελευθερώσεις, αυτοπεποίθηση.",
+    ages: ["adult", "teen"],
+    tags: { selfdefense: 5, discipline: 2, stress: 2 },
+    contact: 0, intensity: 0, beginnerFriendly: true,
+    schedule: "Σαβ 11:00", price: "35€/μήνα", coach: "Ελένη",
+    risk: "Χρειάζεται τακτική εξάσκηση για να γίνουν αντανακλαστικά.",
+  },
+  {
+    id: "judo-kids",
+    title: "Judo Παιδικό",
+    emoji: "🥋",
+    summary: "Ρίψεις, πτώσεις με ασφάλεια και σεβασμός στον συναθλητή. Ιδανικό για πειθαρχία και συντονισμό.",
+    ages: ["kid", "little"],
+    tags: { discipline: 5, grappling: 3, skill: 3, compete: 2, fitness: 1, selfdefense: 1 },
+    contact: 1, intensity: 0, beginnerFriendly: true,
+    schedule: "Τρι/Πεμ 17:00", price: "40€/μήνα", coach: "Κώστας",
+    risk: "Τον πρώτο μήνα μαθαίνουν κυρίως πτώσεις· θέλει υπομονή μέχρι τις ρίψεις.",
+  },
+  {
+    id: "karate-kids",
+    title: "Karate Παιδικό",
+    emoji: "🎌",
+    summary: "Κλασική τέχνη με ζώνες και καθαρούς στόχους. Χτίζει αυτοσυγκέντρωση, αυτοπεποίθηση και καλούς τρόπους.",
+    ages: ["kid", "little", "teen"],
+    tags: { discipline: 5, skill: 4, striking: 3, compete: 1 },
+    contact: 0, intensity: 0, beginnerFriendly: true,
+    schedule: "Δευ/Τετ 17:30", price: "40€/μήνα", coach: "Σοφία",
+    risk: "Οι εξετάσεις ζωνών θέλουν τακτική παρουσία· 2 φορές την εβδομάδα το λιγότερο.",
+  },
+  {
+    id: "bjj-kids",
+    title: "BJJ Kids",
+    emoji: "🐯",
+    summary: "Jiu-Jitsu μέσα από παιχνίδι: λαβές χωρίς χτυπήματα, ομαδικότητα, και άμυνα απέναντι σε bullying.",
+    ages: ["kid", "teen"],
+    tags: { grappling: 4, discipline: 4, selfdefense: 3, skill: 2 },
+    contact: 1, intensity: 0, beginnerFriendly: true,
+    schedule: "Τετ/Παρ 17:00", price: "40€/μήνα", coach: "Νίκος",
+    risk: "Βάλε κοντά νύχια και καθαρή στολή· τα παιδιά μαθαίνουν μέσα από επαφή.",
+  },
+  {
+    id: "little-ninjas",
+    title: "Little Ninjas",
+    emoji: "🥷",
+    summary: "Κίνηση, ισορροπία και βασικές πολεμικές κινήσεις μέσα από παιχνίδι, για τους πιο μικρούς.",
+    ages: ["little"],
+    tags: { discipline: 4, fitness: 3, skill: 1, stress: 1 },
+    contact: 0, intensity: 0, beginnerFriendly: true,
+    schedule: "Σαβ 10:00", price: "30€/μήνα", coach: "Σοφία",
+    risk: "Τα πρώτα μαθήματα μπορεί να θέλει γονιό κοντά μέχρι να προσαρμοστεί.",
+  },
+  {
+    id: "private",
+    title: "Ιδιαίτερα 1-προς-1",
     emoji: "🎯",
-    summary: "Κατατάσσει τους υποψήφιους πελάτες και γράφει προσωπικά μηνύματα, ώστε να καλείς πρώτα τους σωστούς.",
-    tags: { sales: 4, services: 2, team: 1, data: 1 },
-    minTech: 1, minBudget: 1, minData: 2, timeToValue: "weeks",
-    cost: "50–300€/μήνα", setup: "2–3 εβδομάδες", hours: 5,
-    risk: "Χρειάζεται καθαρή λίστα επαφών με συγκατάθεση για marketing.",
-    tools: ["HubSpot AI", "Apollo", "Clay"],
-  },
-  {
-    id: "smart-booking",
-    title: "Έξυπνες κρατήσεις & υπενθυμίσεις",
-    emoji: "📅",
-    summary: "Οι πελάτες κλείνουν, αλλάζουν και θυμούνται ραντεβού μόνοι τους, με AI βοηθό και αυτόματα SMS/Viber.",
-    tags: { scheduling: 4, customers: 2, health: 3, hospitality: 3 },
-    minTech: 0, minBudget: 1, minData: 1, timeToValue: "weeks",
-    cost: "20–80€/μήνα", setup: "1 εβδομάδα", hours: 5,
-    risk: "Συγχρόνισε με ένα μόνο ημερολόγιο για να μην έχεις διπλοκρατήσεις.",
-    tools: ["Fresha", "Calendly", "Cal.com + AI agent"],
-  },
-  {
-    id: "reporting-copilot",
-    title: "Ρώτα τα δεδομένα σου στα ελληνικά",
-    emoji: "📊",
-    summary: "Κάνεις ερωτήσεις για πωλήσεις και έξοδα σε απλή γλώσσα και παίρνεις πίνακες και γραφήματα.",
-    tags: { data: 4, reporting: 4, operations: 2, team: 1 },
-    minTech: 1, minBudget: 1, minData: 1, timeToValue: "weeks",
-    cost: "20–100€/μήνα", setup: "1 εβδομάδα", hours: 3,
-    risk: "Οι απαντήσεις είναι τόσο καλές όσο τα δεδομένα· καθάρισε πρώτα τα Excel.",
-    tools: ["Google Sheets με Gemini", "Julius AI", "Power BI Copilot"],
-  },
-  {
-    id: "demand-forecast",
-    title: "Πρόβλεψη ζήτησης & αποθέματος",
-    emoji: "📦",
-    summary: "Προβλέπει τη ζήτηση για να παραγγέλνεις σωστές ποσότητες και να πετάς λιγότερα.",
-    tags: { operations: 4, retail: 2, hospitality: 2, data: 3 },
-    minTech: 2, minBudget: 2, minData: 2, timeToValue: "months",
-    cost: "200€+/μήνα", setup: "1–3 μήνες", hours: 4,
-    risk: "Θέλει τουλάχιστον έναν χρόνο ιστορικό πωλήσεων για να είναι αξιόπιστο.",
-    tools: ["Inventory Planner", "Custom ML μοντέλο"],
-  },
-  {
-    id: "knowledge-base",
-    title: "Εσωτερικός βοηθός γνώσης",
-    emoji: "🧠",
-    summary: "Ένας βοηθός που ξέρει τις διαδικασίες και τα έγγραφά σας και απαντά στις ερωτήσεις του προσωπικού.",
-    tags: { team: 3, documents: 2, education: 2, health: 1, operations: 1 },
-    minTech: 1, minBudget: 1, minData: 1, timeToValue: "weeks",
-    cost: "10–100€/μήνα", setup: "1–2 εβδομάδες", hours: 4,
-    risk: "Μην ανεβάζεις ευαίσθητα προσωπικά δεδομένα πελατών ή ασθενών.",
-    tools: ["NotebookLM", "Notion AI", "ChatGPT Projects"],
-  },
-  {
-    id: "course-content",
-    title: "Δημιουργία εκπαιδευτικού υλικού",
-    emoji: "🎓",
-    summary: "Μαθήματα, ασκήσεις, κουίζ και σημειώσεις από τη γνώση σου, στο ένα δέκατο του χρόνου.",
-    tags: { education: 4, content: 2 },
-    minTech: 0, minBudget: 0, minData: 0, timeToValue: "days",
-    cost: "0–25€/μήνα", setup: "1 απόγευμα", hours: 5,
-    risk: "Έλεγξε την ορθότητα πριν το δώσεις σε μαθητές.",
-    tools: ["Grok / ChatGPT", "Gamma", "NotebookLM"],
+    summary: "Προσωπική προπόνηση στο δικό σου ωράριο και ρυθμό, σε όποια τέχνη θέλεις. Ιδανικό για τραυματισμούς ή στόχους.",
+    ages: ["adult", "teen", "kid"],
+    tags: { skill: 3, compete: 2, selfdefense: 2, fitness: 2 },
+    contact: 0, intensity: 1, beginnerFriendly: true,
+    schedule: "Κατόπιν ραντεβού", price: "35€/ώρα", coach: "Όλοι οι coaches",
+    risk: "Συνδύασέ το με ομαδικό μάθημα για να έχεις και sparring partners.",
   },
 ];
 
-export function getUseCase(id: string): UseCase | undefined {
-  return CATALOG.find((u) => u.id === id);
+export function getProgram(id: string): Program | undefined {
+  return CATALOG.find((p) => p.id === id);
 }

@@ -1,113 +1,108 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getAssessment } from "@/lib/store";
-import { getUseCase, TIME_TO_VALUE_EL } from "@/lib/catalog";
+import { getResult } from "@/lib/store";
+import { ACADEMY, getProgram } from "@/lib/catalog";
 import { findOption } from "@/lib/questions";
 import { Logo } from "@/app/components/Logo";
 import { ShareButton } from "./ShareButton";
+import { TrialBooking } from "./TrialBooking";
 
 export const dynamic = "force-dynamic";
 
-const RANK_STYLES = [
-  "from-violet-500/25 to-fuchsia-500/10 border-violet-400/40",
-  "from-cyan-500/15 to-violet-500/5 border-white/10",
-  "from-white/[0.05] to-white/[0.02] border-white/10",
-];
-
 export default async function ResultsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const a = await getAssessment(id);
-  if (!a) notFound();
+  const r = await getResult(id);
+  if (!r) notFound();
 
-  const picks = a.picks
-    .map((p) => ({ pick: p, uc: getUseCase(p.id) }))
-    .filter((x): x is { pick: typeof x.pick; uc: NonNullable<typeof x.uc> } => Boolean(x.uc));
-  const totalHours = picks.reduce((sum, { pick, uc }) => sum + (pick.hoursPerWeek ?? uc.hours), 0);
-  const industry = findOption("industry", a.answers.industry);
+  const picks = r.picks
+    .map((pick) => ({ pick, program: getProgram(pick.id) }))
+    .filter((x): x is { pick: typeof x.pick; program: NonNullable<typeof x.program> } => Boolean(x.program));
+  const who = findOption("who", r.answers.who);
+  const goal = findOption("goal", r.answers.goal);
 
   return (
-    <div className="flex flex-1 flex-col gap-6">
+    <div className="flex flex-1 flex-col gap-7">
       <header className="flex items-center justify-between">
         <Logo />
-        <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
-          {a.source === "grok" ? "✨ Επιλογή Grok" : "Επιλογή με κανόνες"}
+        <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-white/60">
+          {r.source === "grok" ? "Επιλογή coach · AI" : "Επιλογή με κανόνες"}
         </span>
       </header>
 
       <section className="rise space-y-4">
-        <p className="text-sm font-medium uppercase tracking-wider text-violet-300">
-          {industry ? `${industry.emoji ?? ""} ${industry.label}` : "Τα αποτελέσματά σου"}
+        <p className="kicker">
+          {who?.label}
+          {goal ? ` · ${goal.label}` : ""}
         </p>
-        <h1 className="text-[2rem] font-bold leading-tight tracking-tight">Οι 3 πρώτες νίκες σου με AI</h1>
-        {a.answers.about && (
-          <blockquote className="border-l-2 border-violet-400/60 pl-3 text-slate-400">«{a.answers.about}»</blockquote>
-        )}
-        {a.summary && <p className="text-lg leading-relaxed text-slate-200">{a.summary}</p>}
-
-        {totalHours > 0 && (
-          <div className="flex items-center gap-4 rounded-3xl border border-emerald-400/30 bg-emerald-500/10 p-4">
-            <span className="text-4xl font-bold tabular-nums text-emerald-300">~{totalHours}</span>
-            <p className="text-sm leading-snug text-emerald-100">
-              ώρες την εβδομάδα που μπορείς να κερδίσεις
-              <span className="block text-emerald-200/60">εκτίμηση, αν εφαρμόσεις και τις 3</span>
-            </p>
-          </div>
-        )}
+        <h1 className="h-display text-[2.6rem]">
+          Τα 3 τμήματα
+          <br />
+          <span className="text-blood-light">για {r.answers.who === "adult" ? "σένα" : "το παιδί σου"}</span>
+        </h1>
+        {r.answers.about && <blockquote className="border-l-2 border-blood pl-3 text-white/55">«{r.answers.about}»</blockquote>}
+        {r.summary && <p className="text-lg leading-relaxed text-white/85">{r.summary}</p>}
       </section>
 
       <ol className="flex flex-col gap-4">
-        {picks.map(({ pick, uc }, i) => (
+        {picks.map(({ pick, program }, i) => (
           <li
             key={pick.id}
-            className={`rise rounded-3xl border bg-gradient-to-br p-5 ${RANK_STYLES[i] ?? RANK_STYLES[2]}`}
+            className={`rise card relative overflow-hidden p-5 ${i === 0 ? "border-blood/60" : ""}`}
             style={{ animationDelay: `${150 + i * 120}ms` }}
           >
-            <div className="flex items-start gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-slate-950/50 text-2xl" aria-hidden>
-                {uc.emoji}
+            {i === 0 && (
+              <span className="absolute right-0 top-0 rounded-bl-xl bg-blood px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-white">
+                Top match
               </span>
+            )}
+            <div className="flex items-center gap-3">
+              <span className="font-display text-4xl font-extrabold text-white/15">{i + 1}</span>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  #{i + 1} · {uc.title}
+                <p className="kicker">
+                  {program.emoji} {program.title}
                 </p>
-                <h2 className="mt-0.5 text-xl font-semibold leading-snug">{pick.headline || uc.title}</h2>
+                <h2 className="mt-1 font-display text-2xl font-bold leading-tight">{pick.headline || program.title}</h2>
               </div>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2 text-sm">
-              <Badge>⏱ ~{pick.hoursPerWeek ?? uc.hours} ώρες/εβδ.</Badge>
-              <Badge>💶 {uc.cost}</Badge>
-              <Badge>🛠 {uc.setup}</Badge>
+              <Badge>🗓 {program.schedule}</Badge>
+              <Badge>💶 {program.price}</Badge>
+              {pick.sessionsPerWeek && <Badge>🔁 {pick.sessionsPerWeek}×/εβδ.</Badge>}
+              <Badge>👤 Coach {program.coach}</Badge>
             </div>
 
-            <p className="mt-4 leading-relaxed text-slate-200">{pick.why}</p>
+            <p className="mt-4 leading-relaxed text-white/85">{pick.why}</p>
 
             {pick.firstStep && (
-              <div className="mt-4 rounded-2xl bg-slate-950/50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-violet-300">👉 Πρώτο βήμα αυτή την εβδομάδα</p>
-                <p className="mt-1.5 text-slate-100">{pick.firstStep}</p>
+              <div className="mt-4 rounded-xl border-l-4 border-blood bg-white/[0.04] p-4">
+                <p className="kicker">Πρώτο βήμα</p>
+                <p className="mt-1.5">{pick.firstStep}</p>
               </div>
             )}
 
             {pick.watchOut && (
-              <p className="mt-3 text-sm text-amber-200/90">
-                <span className="font-semibold">⚠️ Προσοχή:</span> {pick.watchOut}
+              <p className="mt-3 text-sm text-amber-300/90">
+                <span className="font-semibold">⚠️ Πρόσεξε:</span> {pick.watchOut}
               </p>
             )}
 
-            <p className="mt-3 text-sm text-slate-400">
-              Εργαλεία: {uc.tools.join(" · ")} · Αποτέλεσμα {TIME_TO_VALUE_EL[uc.timeToValue]}
-            </p>
+            <a href={`#book-${program.id}`} className="btn-primary mt-5 !py-3 !text-base">
+              Δωρεάν δοκιμαστικό
+            </a>
           </li>
         ))}
       </ol>
 
-      <div className="mt-auto grid gap-3 pt-2">
+      <TrialBooking
+        resultId={r.id}
+        programs={picks.map(({ program }) => ({ id: program.id, title: program.title, schedule: program.schedule }))}
+        note={ACADEMY.trialNote}
+      />
+
+      <div className="grid gap-3">
         <ShareButton />
-        <Link
-          href="/assessment"
-          className="block w-full rounded-2xl border border-white/10 py-4 text-center text-lg font-semibold active:bg-white/10"
-        >
+        <Link href="/assessment" className="btn-ghost">
           Κάνε το τεστ ξανά
         </Link>
       </div>
@@ -116,5 +111,5 @@ export default async function ResultsPage({ params }: { params: Promise<{ id: st
 }
 
 function Badge({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full bg-slate-950/50 px-3 py-1 text-slate-200">{children}</span>;
+  return <span className="rounded-md bg-white/[0.06] px-2.5 py-1 text-white/80">{children}</span>;
 }

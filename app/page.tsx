@@ -1,58 +1,67 @@
 import Link from "next/link";
 import { Logo } from "./components/Logo";
-import { CATALOG } from "@/lib/catalog";
+import { ACADEMY, CATALOG } from "@/lib/catalog";
+
+const DISCIPLINES = ["BJJ", "Muay Thai", "Boxing", "Krav Maga", "MMA", "Judo", "Karate", "Kickboxing"];
 
 const STEPS = [
-  { emoji: "👆", title: "8 γρήγορες ερωτήσεις", text: "Με ένα άγγιγμα. Και μία πρόταση για το τι κάνεις." },
-  { emoji: "⚖️", title: `Βαθμολογούμε ${CATALOG.length} λύσεις AI`, text: "Με βάση budget, ομάδα, δεδομένα και χρόνο." },
-  { emoji: "✨", title: "Το Grok διαλέγει 3", text: "Με εξήγηση, κόστος και πρώτο βήμα για αυτή την εβδομάδα." },
+  { n: "01", title: "8 γρήγορες ερωτήσεις", text: "Στόχος, επαφή, εμπειρία, διαθεσιμότητα." },
+  { n: "02", title: "Ο coach σού διαλέγει 3", text: `Από ${CATALOG.length} τμήματα, με εξήγηση για σένα.` },
+  { n: "03", title: "Δωρεάν πρώτο μάθημα", text: "Κλείνεις δοκιμαστικό με ένα άγγιγμα." },
 ];
 
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col gap-8">
-      <header>
+      <header className="flex items-center justify-between">
         <Logo />
+        <span className="text-sm text-white/50">{ACADEMY.city}</span>
       </header>
 
-      <section className="rise space-y-4 pt-4">
-        <p className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-1 text-sm text-violet-200">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-300" />
-          Για μικρές ελληνικές επιχειρήσεις
-        </p>
-        <h1 className="text-[2.5rem] font-bold leading-[1.05] tracking-tight">
-          Οι <span className="bg-gradient-to-r from-violet-300 to-cyan-300 bg-clip-text text-transparent">3 πρώτες νίκες</span>{" "}
-          σου με AI, σε 1 λεπτό.
+      <section className="rise space-y-5 pt-2">
+        <p className="kicker">Ακαδημία πολεμικών τεχνών</p>
+        <h1 className="h-display text-[3.1rem]">
+          Βρες το άθλημα
+          <br />
+          που σου <span className="text-blood-light">ταιριάζει</span>
         </h1>
-        <p className="text-lg leading-relaxed text-slate-300">
-          Χωρίς θεωρίες. Συγκεκριμένα εργαλεία, πόσο κοστίζουν και τι κάνεις από αύριο.
+        <p className="text-lg leading-relaxed text-white/70">
+          Για σένα ή για το παιδί σου. Απάντησε σε 8 ερωτήσεις και ο ψηφιακός μας coach σού προτείνει τα 3 καλύτερα
+          τμήματα.
         </p>
       </section>
 
-      <ol className="space-y-3">
+      <div className="-mx-5 overflow-hidden border-y border-white/10 py-3">
+        <div className="flex gap-6 whitespace-nowrap px-5 font-display text-lg font-bold uppercase tracking-wide text-white/35">
+          {DISCIPLINES.map((d, i) => (
+            <span key={d} className={i % 3 === 0 ? "text-blood-light/80" : undefined}>
+              {d}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <ol className="space-y-2">
         {STEPS.map((s, i) => (
           <li
-            key={s.title}
-            className="rise flex items-start gap-4 rounded-2xl border border-white/5 bg-white/[0.03] p-4"
+            key={s.n}
+            className="rise flex items-center gap-4 border-l-2 border-blood py-1 pl-4"
             style={{ animationDelay: `${120 + i * 80}ms` }}
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-800 text-xl">{s.emoji}</span>
+            <span className="font-display text-2xl font-extrabold text-white/25">{s.n}</span>
             <div>
               <p className="font-semibold">{s.title}</p>
-              <p className="text-sm text-slate-400">{s.text}</p>
+              <p className="text-sm text-white/55">{s.text}</p>
             </div>
           </li>
         ))}
       </ol>
 
-      <div className="sticky bottom-0 mt-auto space-y-3 pb-1 pt-4">
-        <Link
-          href="/assessment"
-          className="block w-full rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 py-4 text-center text-lg font-semibold text-white shadow-xl shadow-violet-600/30 transition active:scale-[0.98]"
-        >
+      <div className="sticky bottom-0 mt-auto space-y-3 bg-gradient-to-t from-ink via-ink/95 pb-1 pt-6">
+        <Link href="/assessment" className="btn-primary">
           Ξεκίνα το τεστ →
         </Link>
-        <p className="text-center text-sm text-slate-500">Χωρίς εγγραφή · Δωρεάν · ~1 λεπτό</p>
+        <p className="text-center text-sm text-white/45">~1 λεπτό · Χωρίς εγγραφή · Πρώτο μάθημα δωρεάν</p>
       </div>
     </div>
   );

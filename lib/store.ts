@@ -1,58 +1,68 @@
-// Saves and loads assessments: Postgres when DATABASE_URL is set, otherwise in memory.
+// Saves and loads quiz results and trial bookings: Postgres when DATABASE_URL is set, otherwise in memory.
 import { eq } from "drizzle-orm";
 import { getDb } from "./db";
-import { assessments } from "./db/schema";
+import { leads, quizResults } from "./db/schema";
 import type { Answers } from "./questions";
 import type { Pick } from "./grok";
 
-export type TopItem = { id: string; score: number };
-export type Assessment = {
+export type Candidate = { id: string; score: number };
+export type QuizResult = {
   id: string;
   answers: Answers;
-  top5: TopItem[];
+  candidates: Candidate[];
   picks: Pick[];
   summary: string;
   source: "grok" | "fallback";
   createdAt: string;
 };
+export type Lead = {
+  id: string;
+  resultId?: string;
+  programId: string;
+  name: string;
+  phone: string;
+  preferredTime?: string;
+  createdAt: string;
+};
 
-const g = globalThis as unknown as { __martiMemory?: Map<string, Assessment> };
-const memory = (g.__martiMemory ??= new Map());
+const g = globalThis as unknown as { __martiResults?: Map<string, QuizResult>; __martiLeads?: Lead[] };
+const memResults = (g.__martiResults ??= new Map());
+const memLeads = (g.__martiLeads ??= []);
 
 export function newId(): string {
   return crypto.randomUUID().replace(/-/g, "").slice(0, 12);
 }
 
-export async function saveAssessment(a: Assessment): Promise<void> {
+export async function saveResult(r: QuizResult): Promise<void> {
   const db = getDb();
   if (!db) {
-    memory.set(a.id, a);
+    memResults.set(r.id, r);
     return;
   }
-  await db.insert(assessments).values({
-    id: a.id,
-    answers: a.answers,
-    top5: a.top5,
-    picks: a.picks,
-    summary: a.summary,
-    source: a.source,
-    createdAt: new Date(a.createdAt),
-  });
+  await db.insert(quizResults).values({ ...r, createdAt: new Date(r.createdAt) });
 }
 
-export async function getAssessment(id: string): Promise<Assessment | null> {
+export async function getResult(id: string): Promise<QuizResult | null> {
   const db = getDb();
-  if (!db) return memory.get(id) ?? null;
-  const rows = await db.select().from(assessments).where(eq(assessments.id, id)).limit(1);
-  const r = rows[0];
+  if (!db) return memResults.get(id) ?? null;
+  const [r] = await db.select().from(quizResults).where(eq(quizResults.id, id)).limit(1);
   if (!r) return null;
   return {
     id: r.id,
     answers: r.answers as Answers,
-    top5: r.top5 as TopItem[],
+    candidates: r.candidates as Candidate[],
     picks: r.picks as Pick[],
     summary: r.summary,
-    source: r.source as Assessment["source"],
+    source: r.source as QuizResult["source"],
     createdAt: r.createdAt.toISOString(),
   };
+}
+
+export async function saveLead(l: Lead): Promise<void> {
+  const db = getDb();
+  if (!db) {
+    memLeads.push(l);
+    return;
+  }
+  await db.insert(leads).values({ ...l, createdAt: new Date(l.createdAt) });
 }
