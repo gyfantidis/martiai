@@ -27,7 +27,22 @@ Next.js 15 (App Router) · Tailwind · Drizzle/Postgres · Grok (xAI) API
 | `lib/db/*`, `lib/store.ts` | Drizzle schema, client, Postgres/in-memory storage |
 | `scripts/seed.ts` | Seeds the `use_cases` table from the catalog |
 
-## Run locally
+## Run locally with Docker (recommended)
+
+```bash
+cp .env.example .env   # add GROK_API_KEY
+docker compose up --build -d
+```
+
+| Service | What | Port on your machine |
+| --- | --- | --- |
+| `app` | Next.js: frontend pages + `/api` backend | http://localhost:3000 |
+| `db` | Postgres 17 (volume `pgdata`) | 5433 |
+| `migrate` | Creates tables + seeds use cases, then exits | — |
+
+After changing `.env` or code: `docker compose up --build -d`. Logs: `docker compose logs -f app`. Reset the DB: `docker compose down -v` (deletes all data).
+
+## Run locally without Docker
 
 ```bash
 cp .env.example .env   # fill in DATABASE_URL and GROK_API_KEY (both optional)

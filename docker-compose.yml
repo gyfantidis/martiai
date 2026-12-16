@@ -1,0 +1,55 @@
+# Local stack:  docker compose up --build
+#   db      Postgres 17 (data kept in the "pgdata" volume)
+#   migrate creates tables + seeds use cases, then exits
+#   app     Next.js: the frontend pages AND the /api backend, on http://localhost:3000
+name: martiai
+
+x-db-url: &db_url postgres://${POSTGRES_USER:-martiai}:${POSTGRES_PASSWORD:-martiai}@db:5432/${POSTGRES_DB:-martiai}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-martiai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-martiai}
+      POSTGRES_DB: ${POSTGRES_DB:-martiai}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: *db_url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: *db_url
+      GROK_API_KEY: ${GROK_API_KEY:-}
+      GROK_BASE_URL: ${GROK_BASE_URL:-https://api.x.ai/v1}
+      GROK_MODEL: ${GROK_MODEL:-grok-4.6}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

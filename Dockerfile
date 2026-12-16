@@ -10,6 +10,10 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
+# One-off job: create tables and seed the catalog (has dev deps: drizzle-kit, tsx)
+FROM builder AS migrate
+CMD ["sh", "-c", "npm run db:push && npm run db:seed"]
+
 FROM node:20-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
