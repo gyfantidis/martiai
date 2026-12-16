@@ -3,3 +3,8 @@ node_modules
 .git
 .env
 .env*.local
+
+# Native shells are not part of the Next.js server image
+ios
+android
+capacitor

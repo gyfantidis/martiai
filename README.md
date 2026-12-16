@@ -71,6 +71,60 @@ curl -s -X POST localhost:3000/api/assess -H 'Content-Type: application/json' \
 | `GROK_TIMEOUT_MS` | `30000` | main model timeout |
 | `GROK_FALLBACK_MODEL` | `grok-4.20-0309-non-reasoning` | retried if the main model fails (~4s); empty to disable |
 
+## Native iOS and Android (Capacitor)
+
+The native apps are shells. They do not bundle the Next.js app. On launch they open the running server (`server.url`), so `/api/assess`, Grok, and Postgres stay on the server. `capacitor/www` is only the offline page Capacitor copies so `cap sync` works, and the page shown if that server cannot be loaded.
+
+Requires **Node.js 22+** on the Mac (Capacitor CLI 8). The Docker server image stays on Node 20. Xcode is required for iOS. Android Studio (with an emulator) is required for Android.
+
+The sync scripts pick a local URL when `CAP_SERVER_URL` is unset:
+
+| Command | Loads |
+| --- | --- |
+| `npm run cap:ios` | `http://localhost:3000` (iOS Simulator shares the Mac) |
+| `npm run cap:android` | `http://10.0.2.2:3000` (emulator alias for the host machine) |
+
+Cleartext HTTP is allowed so those local URLs work. A deployed origin should be `https`.
+
+### Against the local Docker app
+
+```bash
+npm install
+cp .env.example .env          # add GROK_API_KEY if you want live Grok picks
+docker compose up --build -d  # app on http://localhost:3000
+```
+
+iOS Simulator (Apple Silicon, Xcode already installed):
+
+```bash
+npm run cap:ios
+```
+
+Xcode opens `ios/App/App.xcodeproj`. Choose an iPhone simulator and press Run. The simulator loads `http://localhost:3000`. A signing team is only needed for a physical iPhone, not the simulator.
+
+Android emulator:
+
+```bash
+# Start a virtual device in Android Studio first (Device Manager → Play).
+npm run cap:android
+```
+
+Android Studio opens the `android/` project. Press Run. The emulator loads `http://10.0.2.2:3000`, which is your Mac's `localhost:3000`. Do not point the emulator at `http://localhost:3000` — inside the emulator that is the emulator itself.
+
+`npm run cap:sync` refreshes both projects with those same defaults. It does not rebuild the Next.js server.
+
+### Against a deployed URL
+
+```bash
+CAP_SERVER_URL=https://your-app.example npm run cap:sync
+CAP_SERVER_URL=https://your-app.example npm run cap:ios
+CAP_SERVER_URL=https://your-app.example npm run cap:android
+```
+
+Pass `CAP_SERVER_URL` on every sync. A later `npm run cap:sync` without it points the shells back at the local defaults.
+
+The phone layout is unchanged: the site already sends `viewport-fit=cover` and pads with `env(safe-area-inset-*)`. The shells are full-bleed so those insets match mobile Safari.
+
 ## Deploy (Coolify)
 
 Build pack: **Dockerfile**, port **3000**. Set the env vars above in Coolify. Run `npm run db:push && npm run db:seed` once against the production database from your machine.
