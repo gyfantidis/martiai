@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "next lint",
     "db:push": "drizzle-kit push",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "cap:sync": "node scripts/cap-sync.mjs",
+    "cap:ios": "node scripts/cap-sync.mjs ios --open",
+    "cap:android": "node scripts/cap-sync.mjs android --open"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
@@ -19,6 +22,10 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

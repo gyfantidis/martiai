@@ -6,3 +6,19 @@ out
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# Capacitor native build output (the ios/ and android/ projects themselves are committed)
+android/.gradle
+android/build
+android/app/build
+android/capacitor-cordova-android-plugins/build
+android/local.properties
+android/.idea
+android/*.iml
+ios/App/Pods
+ios/App/build
+ios/App/Podfile.lock
+ios/DerivedData
+ios/App/App.xcworkspace/xcuserdata
+ios/App/App.xcodeproj/xcuserdata
+ios/App/App.xcodeproj/project.xcworkspace/xcuserdata
