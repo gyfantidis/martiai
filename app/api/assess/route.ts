@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { validateAnswers, type Answers } from "@/lib/questions";
+import { cleanAnswers, validateAnswers } from "@/lib/questions";
 import { topN } from "@/lib/scoring";
 import { recommend } from "@/lib/grok";
 import { newId, saveAssessment } from "@/lib/store";
@@ -15,17 +15,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const answers = body?.answers;
-  const invalid = validateAnswers(answers);
+  const invalid = validateAnswers(body?.answers);
   if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
+  const answers = cleanAnswers(body.answers);
 
-  const top5 = topN(answers as Answers, 5);
-  const rec = await recommend(answers as Answers, top5);
+  // Scoring ranks all use cases; Grok chooses 3 of the top 7.
+  const candidates = topN(answers, 7);
+  const rec = await recommend(answers, candidates);
 
   const assessment = {
     id: newId(),
-    answers: answers as Answers,
-    top5: top5.map((s) => ({ id: s.useCase.id, score: s.score })),
+    answers,
+    top5: candidates.map((s) => ({ id: s.useCase.id, score: s.score })), // column name kept; holds the top 7
     picks: rec.picks,
     summary: rec.summary,
     source: rec.source,
@@ -36,8 +37,13 @@ export async function POST(req: Request) {
     await saveAssessment(assessment);
   } catch (err) {
     console.error("[assess] save failed:", err);
-    return NextResponse.json({ error: "Could not save assessment" }, { status: 500 });
+    return NextResponse.json({ error: "Δεν μπορέσαμε να αποθηκεύσουμε το αποτέλεσμα. Δοκίμασε ξανά." }, { status: 500 });
   }
 
-  return NextResponse.json({ ...assessment, ...(rec.error ? { grokError: rec.error } : {}) });
+  return NextResponse.json({
+    ...assessment,
+    model: rec.model,
+    ms: rec.ms,
+    ...(rec.error ? { grokError: rec.error } : {}),
+  });
 }

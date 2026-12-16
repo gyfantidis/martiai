@@ -1,13 +1,13 @@
 # martiAI
 
-A mobile-first, 1-minute assessment that recommends the **3 AI use cases** that best fit a small business.
+A mobile-first, 1-minute assessment (in Greek) that recommends the **3 AI use cases** that best fit a small Greek business.
 
 Next.js 15 (App Router) · Tailwind · Drizzle/Postgres · Grok (xAI) API
 
 ## Flow
 
 ```
-/assessment  →  POST /api/assess  →  lib/scoring.ts (deterministic)  →  top 5
+/assessment  →  POST /api/assess  →  lib/scoring.ts (deterministic)  →  top 7
              →  lib/grok.ts + lib/prompts.ts (Grok picks 3 and explains)
              →  lib/store.ts (save)  →  /results/[id]
 ```
@@ -19,11 +19,11 @@ Next.js 15 (App Router) · Tailwind · Drizzle/Postgres · Grok (xAI) API
 
 | Path | What |
 | --- | --- |
-| `lib/questions.ts` | The 7 questions and their options/tags |
+| `lib/questions.ts` | 7 multiple-choice questions + 1 optional free-text question |
 | `lib/catalog.ts` | The 12 AI use cases that can be recommended |
-| `lib/scoring.ts` | Tag matching + constraints (tech, budget, data, timeline) → 0–100 score |
+| `lib/scoring.ts` | Tag matching (incl. keywords from the free text) + constraints (tech, budget, data, timeline) → 0–100 score |
 | `lib/prompts.ts` | System + user prompt for Grok |
-| `lib/grok.ts` | xAI Chat Completions call (OpenAI-compatible) + fallback |
+| `lib/grok.ts` | xAI Chat Completions with JSON-schema output; main model → fast model → rule-based fallback |
 | `lib/db/*`, `lib/store.ts` | Drizzle schema, client, Postgres/in-memory storage |
 | `scripts/seed.ts` | Seeds the `use_cases` table from the catalog |
 
@@ -66,7 +66,10 @@ curl -s -X POST localhost:3000/api/assess -H 'Content-Type: application/json' \
 | `DATABASE_URL` | — | Postgres connection string |
 | `GROK_API_KEY` | — | xAI API key |
 | `GROK_BASE_URL` | `https://api.x.ai/v1` | |
-| `GROK_MODEL` | `grok-4.6` | |
+| `GROK_MODEL` | `grok-4.6` | main model (~12s with `low` effort) |
+| `GROK_REASONING_EFFORT` | `low` | empty = model default (slower) |
+| `GROK_TIMEOUT_MS` | `30000` | main model timeout |
+| `GROK_FALLBACK_MODEL` | `grok-4.20-0309-non-reasoning` | retried if the main model fails (~4s); empty to disable |
 
 ## Deploy (Coolify)
 

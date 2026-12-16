@@ -1,46 +1,77 @@
-// Grok (xAI) call over its OpenAI-compatible Chat Completions API, with a rule-based fallback.
+// Grok (xAI) over its OpenAI-compatible Chat Completions API, with structured output.
+// Tries the main model, then a fast non-reasoning model, then the rule-based fallback.
 import type { Scored } from "./scoring";
 import type { Answers } from "./questions";
-import { SYSTEM_PROMPT, buildUserPrompt } from "./prompts";
+import { SYSTEM_PROMPT, buildUserPrompt, responseSchema } from "./prompts";
 
-export type Pick = { id: string; why: string; firstStep: string };
+export type Pick = {
+  id: string;
+  headline?: string;
+  why: string;
+  firstStep: string;
+  hoursPerWeek?: number;
+  watchOut?: string;
+};
 export type Recommendation = {
   source: "grok" | "fallback";
+  model?: string;
+  ms?: number;
   summary: string;
   picks: Pick[];
   error?: string;
 };
 
 const BASE_URL = process.env.GROK_BASE_URL || "https://api.x.ai/v1";
-const MODEL = process.env.GROK_MODEL || "grok-4.6";
-const TIMEOUT_MS = 25_000;
 
-export async function recommend(answers: Answers, top5: Scored[]): Promise<Recommendation> {
-  const apiKey = process.env.GROK_API_KEY;
-  if (!apiKey) return fallback(top5, "GROK_API_KEY not set");
-  try {
-    return await callGrok(apiKey, answers, top5);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.error("[grok] falling back:", message);
-    return fallback(top5, message);
-  }
+type Attempt = { model: string; effort?: string; timeoutMs: number };
+
+function attempts(): Attempt[] {
+  const main: Attempt = {
+    model: process.env.GROK_MODEL || "grok-4.6",
+    effort: process.env.GROK_REASONING_EFFORT ?? "low", // set empty to send none
+    timeoutMs: Number(process.env.GROK_TIMEOUT_MS) || 30_000,
+  };
+  const fast = process.env.GROK_FALLBACK_MODEL ?? "grok-4.20-0309-non-reasoning";
+  return fast && fast !== main.model ? [main, { model: fast, timeoutMs: 15_000 }] : [main];
 }
 
-async function callGrok(apiKey: string, answers: Answers, top5: Scored[]): Promise<Recommendation> {
+export async function recommend(answers: Answers, candidates: Scored[]): Promise<Recommendation> {
+  const apiKey = process.env.GROK_API_KEY;
+  if (!apiKey) return fallback(candidates, "GROK_API_KEY not set");
+  const errors: string[] = [];
+  for (const a of attempts()) {
+    const started = Date.now();
+    try {
+      const rec = await callGrok(apiKey, a, answers, candidates);
+      return { ...rec, model: a.model, ms: Date.now() - started };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`[grok] ${a.model} failed after ${Date.now() - started}ms:`, message);
+      errors.push(`${a.model}: ${message}`);
+    }
+  }
+  return fallback(candidates, errors.join(" | "));
+}
+
+async function callGrok(apiKey: string, a: Attempt, answers: Answers, candidates: Scored[]): Promise<Recommendation> {
+  const ids = candidates.map((s) => s.useCase.id);
   const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
-      model: MODEL,
-      temperature: 0.4,
-      response_format: { type: "json_object" },
+      model: a.model,
+      temperature: 0.5,
+      ...(a.effort ? { reasoning_effort: a.effort } : {}),
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "recommendations", strict: true, schema: responseSchema(ids) },
+      },
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: buildUserPrompt(answers, top5) },
+        { role: "user", content: buildUserPrompt(answers, candidates) },
       ],
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(a.timeoutMs),
     cache: "no-store",
   });
 
@@ -54,19 +85,23 @@ async function callGrok(apiKey: string, answers: Answers, top5: Scored[]): Promi
   if (!content) throw new Error("xAI API returned no message content");
 
   const parsed = parseJson(content);
-  const allowed = new Set(top5.map((s) => s.useCase.id));
+  const allowed = new Set(ids);
+  const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const picks: Pick[] = (Array.isArray(parsed?.picks) ? parsed.picks : [])
-    .filter((p: any) => p && allowed.has(p.id) && typeof p.why === "string")
-    .map((p: any) => ({ id: p.id, why: p.why, firstStep: String(p.firstStep ?? "") }))
+    .filter((p: any) => p && allowed.has(p.id) && str(p.why))
+    .map((p: any) => ({
+      id: p.id,
+      headline: str(p.headline) || undefined,
+      why: str(p.why),
+      firstStep: str(p.firstStep),
+      hoursPerWeek: Number.isFinite(p.hoursPerWeek) ? Math.max(0, Math.min(40, Math.round(p.hoursPerWeek))) : undefined,
+      watchOut: str(p.watchOut) || undefined,
+    }))
     .filter((p: Pick, i: number, arr: Pick[]) => arr.findIndex((x) => x.id === p.id) === i)
     .slice(0, 3);
 
   if (picks.length < 3) throw new Error(`Grok returned ${picks.length} valid picks`);
-  return {
-    source: "grok",
-    summary: typeof parsed.summary === "string" ? parsed.summary : "",
-    picks,
-  };
+  return { source: "grok", summary: str(parsed.summary), picks };
 }
 
 function parseJson(text: string): any {
@@ -79,17 +114,17 @@ function parseJson(text: string): any {
   }
 }
 
-export function fallback(top5: Scored[], error?: string): Recommendation {
+export function fallback(candidates: Scored[], error?: string): Recommendation {
   return {
     source: "fallback",
     error,
-    summary: "Here are the three AI use cases that best match your answers.",
-    picks: top5.slice(0, 3).map((s) => ({
+    summary: "Αυτές είναι οι τρεις λύσεις AI που ταιριάζουν καλύτερα στις απαντήσεις σου.",
+    picks: candidates.slice(0, 3).map((s) => ({
       id: s.useCase.id,
-      why: `${s.useCase.summary} It scored ${s.score}/100 for your business${
-        s.reasons.includes("quick win") ? " and can show results within days" : ""
-      }.`,
-      firstStep: `Try ${s.useCase.tools[0]} on a free trial this week.`,
+      why: `${s.useCase.summary}${s.matched.length ? ` Ταιριάζει με: ${s.matched.slice(0, 3).join(", ")}.` : ""}`,
+      firstStep: `Δοκίμασε το ${s.useCase.tools[0]} (υπάρχει δωρεάν δοκιμή) σε μία πραγματική δουλειά αυτής της εβδομάδας.`,
+      hoursPerWeek: s.useCase.hours,
+      watchOut: s.useCase.risk,
     })),
   };
 }
